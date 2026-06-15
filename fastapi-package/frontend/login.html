@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход клиента - Hotel Booking App</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header><div class="container navbar"><a href="rooms.html" class="logo"><span class="logo-icon">🏨</span><span>Grand Horizon Hotel</span></a><nav></nav></div></header>
+    <main class="container">
+        <div class="auth-wrapper">
+            <div class="auth-card">
+                <div class="auth-header"><h2>Вход в систему</h2><p>Используйте свои учетные данные клиента</p></div>
+                <form id="loginForm">
+                    <div class="form-group"><label>Имя пользователя (Логин)</label><input type="text" id="username" class="form-control" required></div>
+                    <div class="form-group"><label>Пароль</label><input type="password" id="password" class="form-control" required></div>
+                    <button type="submit" class="btn btn-primary" style="margin-top:10px">Войти</button>
+                </form>
+                <div class="auth-footer">Нет аккаунта клиента? <a href="register.html">Зарегистрироваться</a></div>
+            </div>
+        </div>
+    </main>
+    <script src="js/app.js"></script>
+    <script>
+        if (isAuthenticated()) location.href = 'rooms.html';
+        document.getElementById('loginForm').onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+                const res = await apiFetch('/login', {
+                    method: 'POST',
+                    body: {
+                        username: document.getElementById('username').value.trim(),
+                        password: document.getElementById('password').value
+                    }
+                });
+                saveToken(res.token);
+                showToast('Вход выполнен успешно!', 'success');
+                setTimeout(() => location.href = 'rooms.html', 1000);
+            } catch (err) { showToast(err.message, 'error'); }
+        };
+    </script>
+</body>
+</html>

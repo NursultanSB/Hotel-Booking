@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Регистрация клиента - Hotel Booking App</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header><div class="container navbar"><a href="rooms.html" class="logo"><span class="logo-icon">🏨</span><span>Grand Horizon Hotel</span></a><nav></nav></div></header>
+    <main class="container">
+        <div class="auth-wrapper">
+            <div class="auth-card">
+                <div class="auth-header"><h2>Регистрация</h2><p>Создайте профиль клиента, чтобы бронировать номера</p></div>
+                <form id="registerForm">
+                    <div class="form-group"><label>Полное имя (ФИО)</label><input type="text" id="fullName" class="form-control" required></div>
+                    <div class="form-group"><label>Имя пользователя (Логин)</label><input type="text" id="username" class="form-control" required></div>
+                    <div class="form-group"><label>Пароль</label><input type="password" id="password" class="form-control" required></div>
+                    <div class="form-group"><label>Подтвердите пароль</label><input type="password" id="confirmPassword" class="form-control" required></div>
+                    <button type="submit" class="btn btn-primary" style="margin-top:10px">Зарегистрироваться</button>
+                </form>
+                <div class="auth-footer">Уже зарегистрированы? <a href="login.html">Войти</a></div>
+            </div>
+        </div>
+    </main>
+    <script src="js/app.js"></script>
+    <script>
+        if (isAuthenticated()) location.href = 'rooms.html';
+        document.getElementById('registerForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const password = document.getElementById('password').value;
+            if (password !== document.getElementById('confirmPassword').value) {
+                showToast('Пароли не совпадают!', 'error'); return;
+            }
+            try {
+                await apiFetch('/register', {
+                    method: 'POST',
+                    body: {
+                        username: document.getElementById('username').value.trim(),
+                        password: password,
+                        full_name: document.getElementById('fullName').value.trim()
+                    }
+                });
+                showToast('Регистрация завершена успешно!', 'success');
+                setTimeout(() => location.href = 'login.html', 1500);
+            } catch (err) { showToast(err.message, 'error'); }
+        };
+    </script>
+</body>
+</html>

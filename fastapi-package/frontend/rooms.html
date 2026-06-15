@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Номера - Hotel Booking App</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header><div class="container navbar"><a href="rooms.html" class="logo"><span class="logo-icon">🏨</span><span>Grand Horizon Hotel</span></a><nav></nav></div></header>
+    <main class="container">
+        <div class="rooms-layout">
+            <div><h1>Наши номера</h1><p class="subtitle">Найдите идеальный номер для вашего отдыха или деловой поездки</p></div>
+            <div class="filters-card">
+                <div class="filters-grid">
+                    <div class="form-group"><label>Тип номера</label><select id="filterType" class="form-control"><option value="">Все типы</option><option value="1">Стандарт</option><option value="2">Делюкс</option><option value="3">Люкс</option></select></div>
+                    <div class="form-group"><label>Вместимость</label><select id="filterCapacity" class="form-control"><option value="">Любая вместимость</option><option value="1">1 человек</option><option value="2">2 человека</option><option value="3">3 человека</option><option value="4">4 человека</option></select></div>
+                    <div class="form-group"><label>Сортировка по цене</label><select id="sortPrice" class="form-control"><option value="">По умолчанию</option><option value="price_asc">Сначала дешевые</option><option value="price_desc">Сначала дорогие</option></select></div>
+                </div>
+            </div>
+            <div id="roomsGrid" class="rooms-grid"></div>
+        </div>
+    </main>
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            ['filterType', 'filterCapacity', 'sortPrice'].forEach(id => {
+                document.getElementById(id).onchange = loadRooms;
+            });
+            loadRooms();
+        });
+
+        async function loadRooms() {
+            const type = document.getElementById('filterType').value;
+            const cap = document.getElementById('filterCapacity').value;
+            const sort = document.getElementById('sortPrice').value;
+            const p = new URLSearchParams();
+            if (type) p.append('type', type);
+            if (cap) p.append('capacity', cap);
+            if (sort) p.append('sort', sort);
+
+            const grid = document.getElementById('roomsGrid');
+            grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-sec)">Загрузка номеров...</div>';
+            try {
+                const rooms = await apiFetch('/rooms?' + p.toString());
+                const today = new Date().toISOString().split('T')[0];
+                const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+                
+                grid.innerHTML = rooms.map(r => `
+                    <div class="room-card">
+                        <div class="room-image-wrapper">
+                            <img class="room-image" src="${r.image_path || 'static/images/rooms/room_placeholder.jpg'}" onerror="this.src='https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=600&q=80'">
+                            <span class="room-badge ${getRoomTypeBadgeClass(r.type)}">${getRoomTypeName(r.type)}</span>
+                        </div>
+                        <div class="room-content">
+                            <div class="room-header"><span class="room-number">Номер ${r.room_number}</span><span class="room-price">${r.price_per_night.toLocaleString('ru-RU')} ₸ <span>/ ночь</span></span></div>
+                            <div class="room-capacity"><span>👥 Вместимость: до ${r.capacity} ${r.capacity===1?'человека':'человек'}</span></div>
+                            <p class="room-description">${r.description || 'Комфортабельный номер со всеми удобствами.'}</p>
+                            <div class="booking-form-card">
+                                <form onsubmit="handleBook(event, ${r.id})">
+                                    <div class="booking-form-dates">
+                                        <div class="booking-date-group"><label>Заезд</label><input type="date" id="checkIn-${r.id}" min="${today}" required onchange="updateMinCheckOut(this, ${r.id})"></div>
+                                        <div class="booking-date-group"><label>Выезд</label><input type="date" id="checkOut-${r.id}" min="${tomorrow}" required></div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Забронировать</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                `).join('') || '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-sec)">Номера не найдены.</div>';
+            } catch (err) {
+                grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--danger)">Не удалось загрузить номера.</div>';
+            }
+        }
+
+        function updateMinCheckOut(inp, id) {
+            const out = document.getElementById(`checkOut-${id}`);
+            if (!inp.value) return;
+            const d = new Date(inp.value);
+            d.setDate(d.getDate() + 1);
+            const minStr = d.toISOString().split('T')[0];
+            out.min = minStr;
+            if (out.value && out.value <= inp.value) out.value = minStr;
+        }
+
+        async function handleBook(e, id) {
+            e.preventDefault();
+            if (!isAuthenticated()) {
+                showToast('Для бронирования необходимо войти в систему!', 'warning');
+                setTimeout(() => location.href = 'login.html', 1500);
+                return;
+            }
+            const checkIn = document.getElementById(`checkIn-${id}`).value;
+            const checkOut = document.getElementById(`checkOut-${id}`).value;
+            if (checkOut <= checkIn) {
+                showToast('Дата выезда должна быть позже даты заезда!', 'error'); return;
+            }
+            try {
+                await apiFetch('/bookings', { method: 'POST', body: { room_id: id, check_in_date: checkIn, check_out_date: checkOut } });
+                showToast('Номер успешно забронирован!', 'success');
+                setTimeout(() => location.href = 'profile.html', 1500);
+            } catch (err) { showToast(err.message, 'error'); }
+        }
+    </script>
+</body>
+</html>
